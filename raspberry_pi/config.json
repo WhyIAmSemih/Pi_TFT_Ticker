@@ -1,0 +1,16 @@
+{
+  "serial_port": "auto",
+  "baud_rate": 9600,
+  "refresh_seconds": 5,
+  "clock_seconds": 1,
+  "assets": [
+    { "code": "ALE", "type": "tefas", "label": "ALE", "tag": "TEFAS", "currency": "TL" },
+    { "code": "AKU", "type": "tefas", "label": "AKU", "tag": "TEFAS", "currency": "TL" },
+    { "code": "YIT", "type": "tefas", "label": "YIT", "tag": "TEFAS", "currency": "TL" },
+    { "code": "THYAO.IS", "type": "stock", "label": "THYAO", "tag": "BIST", "currency": "TL" },
+    { "code": "ASELS.IS", "type": "stock", "label": "ASELS", "tag": "BIST", "currency": "TL" },
+    { "code": "XU100.IS", "type": "stock", "label": "BIST100", "tag": "ENDEKS", "currency": "" },
+    { "code": "^GSPC", "type": "stock", "label": "SP500", "tag": "US", "currency": "" },
+    { "code": "^IXIC", "type": "stock", "label": "NASDAQ", "tag": "US", "currency": "" }
+  ]
+}

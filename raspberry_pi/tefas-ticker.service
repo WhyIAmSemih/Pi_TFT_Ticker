@@ -1,0 +1,15 @@
+[Unit]
+Description=Raspberry Pi to Arduino Uno TFT Stock & TEFAS Ticker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/Pi_TFT_Ticker/raspberry_pi
+ExecStart=/home/pi/Pi_TFT_Ticker/raspberry_pi/.venv/bin/python /home/pi/Pi_TFT_Ticker/raspberry_pi/pi_ticker.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
