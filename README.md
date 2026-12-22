@@ -90,6 +90,12 @@ Run a single test fetch:
 .venv/bin/python pi_ticker.py --once
 ```
 
+Want to use US stocks, crypto, and gold right away without Turkish markets? Use the included [`config.global.json`](raspberry_pi/config.global.json) preset (`S&P 500`, `NASDAQ`, `AAPL`, `NVDA`, `MSFT`, `BTC`, `ETH`, `GOLD`):
+
+```bash
+.venv/bin/python pi_ticker.py -c config.global.json
+```
+
 ### 3. Auto-Start on Boot (`systemd`)
 
 If your user is `pi` and the directory is `/home/pi/Pi_TFT_Ticker/raspberry_pi`, install the service directly (otherwise update paths in [`tefas-ticker.service`](raspberry_pi/tefas-ticker.service)):
@@ -209,6 +215,12 @@ Test için:
 
 ```bash
 .venv/bin/python pi_ticker.py --once
+```
+
+Yalnızca ABD hisseleri, kripto ve altın izlemek isteyenler için hazır [`config.global.json`](raspberry_pi/config.global.json) şablonu da dahildir:
+
+```bash
+.venv/bin/python pi_ticker.py -c config.global.json
 ```
 
 ### 3. Açılışta Otomatik Başlatma (`systemd`)

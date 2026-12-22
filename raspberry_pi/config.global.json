@@ -1,0 +1,16 @@
+{
+  "serial_port": "auto",
+  "baud_rate": 9600,
+  "refresh_seconds": 30,
+  "clock_seconds": 1,
+  "assets": [
+    { "code": "^GSPC", "type": "stock", "label": "SP500", "tag": "INDEX", "currency": "" },
+    { "code": "^IXIC", "type": "stock", "label": "NASDAQ", "tag": "INDEX", "currency": "" },
+    { "code": "AAPL", "type": "stock", "label": "AAPL", "tag": "US", "currency": "$" },
+    { "code": "NVDA", "type": "stock", "label": "NVDA", "tag": "US", "currency": "$" },
+    { "code": "MSFT", "type": "stock", "label": "MSFT", "tag": "US", "currency": "$" },
+    { "code": "BTC-USD", "type": "stock", "label": "BTC", "tag": "CRYPTO", "currency": "$" },
+    { "code": "ETH-USD", "type": "stock", "label": "ETH", "tag": "CRYPTO", "currency": "$" },
+    { "code": "GC=F", "type": "stock", "label": "GOLD", "tag": "CMDTY", "currency": "$" }
+  ]
+}
