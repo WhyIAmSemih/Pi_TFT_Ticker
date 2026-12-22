@@ -12,14 +12,14 @@
 
 ## English
 
-A standalone desktop market display powered by a **Raspberry Pi** and an **Arduino Uno + 3.5" TFT LCD Shield**. The Raspberry Pi fetches Turkish **TEFAS mutual funds**, **BIST stocks/indices**, and **US market indices** in the background and streams them over USB serial (`9600 baud`) to the Arduino Uno—no PC required.
+A standalone desktop market display powered by a **Raspberry Pi** and an **Arduino Uno + 3.5" TFT LCD Shield**. The Raspberry Pi fetches **TEFAS** (Turkish Electronic Fund Trading Platform / mutual funds), **BIST** (Borsa Istanbul — Turkish stock exchange), and **US market indices** (S&P 500, NASDAQ) in the background and streams them over USB serial (`9600 baud`) to the Arduino Uno—no PC required.
 
 ### Features
 
-- **Single-Screen Compact Table (480×320):** Displays up to **11 assets** simultaneously in landscape mode with color-coded daily changes and trend arrows.
+- **Single-Screen Compact Table (480×320):** Displays up to **11 assets** simultaneously in landscape mode with color-coded daily changes and trend arrows. *(On-screen headers are in Turkish: `KOD` = Ticker, `TUR` = Market/Type, `FIYAT` = Price, `GUNLUK %` = Daily Change %.)*
 - **Multi-Market Support:**
-  - **TEFAS Mutual Funds:** Fetches daily unit prices and daily `%` change via `tefas-crawler` (`ALE`, `AKU`, `YIT`, etc.).
-  - **BIST & Global Stocks / Indices:** Fetches prices and `%` changes via `yfinance` (`THYAO.IS`, `ASELS.IS`, `XU100.IS`, `^GSPC`, `^IXIC`, etc.).
+  - **TEFAS (Turkish Mutual Funds):** Fetches daily unit prices and daily `%` change via `tefas-crawler` (`ALE`, `AKU`, `YIT`, etc.).
+  - **BIST (Borsa Istanbul — Turkish Stock Exchange) & Global Indices:** Fetches stocks and indices via `yfinance` (`THYAO.IS`, `ASELS.IS`, `XU100.IS`, `^GSPC`, `^IXIC`, etc.).
 - **Flicker-Free Updates & Live Clock:**
   - Background worker thread (`threading`) fetches market data without blocking the serial loop.
   - Top-right clock (`DD.MM HH:MM:SS`) ticks smoothly every second, while table rows only redraw when prices or changes actually update.
