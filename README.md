@@ -16,10 +16,10 @@ A standalone desktop market display powered by a **Raspberry Pi** and an **Ardui
 
 ### Features
 
-- **Single-Screen Compact Table (480×320):** Displays up to **11 assets** simultaneously in landscape mode with color-coded daily changes and trend arrows. *(On-screen headers are in Turkish: `KOD` = Ticker, `TUR` = Market/Type, `FIYAT` = Price, `GUNLUK %` = Daily Change %.)*
+- **Single-Screen Compact Table (480×320):** Displays up to **11 assets** simultaneously in landscape mode with color-coded daily changes and trend arrows. *(In the default build, on-screen labels are in Turkish: `KOD` = Ticker, `TUR` = Type, `FIYAT` = Price, `GUNLUK %` = Daily %; uncomment `#define UI_LANG_EN` in the sketch for English UI labels.)*
 - **Multi-Market Support:**
   - **TEFAS (Turkish Mutual Funds):** Fetches daily unit prices and daily `%` change via `tefas-crawler` (`ALE`, `AKU`, `YIT`, etc.).
-  - **BIST (Borsa Istanbul — Turkish Stock Exchange) & Global Indices:** Fetches stocks and indices via `yfinance` (`THYAO.IS`, `ASELS.IS`, `XU100.IS`, `^GSPC`, `^IXIC`, etc.).
+  - **BIST (Borsa Istanbul — Turkish Stock Exchange), Global Stocks, FX, Gold & Crypto:** Fetches any ticker supported by `yfinance` (`THYAO.IS`, `ASELS.IS`, `XU100.IS`, `^GSPC`, `^IXIC`, `AAPL`, `USDTRY=X`, `GC=F`, `BTC-USD`, etc.).
 - **Flicker-Free Updates & Live Clock:**
   - Background worker thread (`threading`) fetches market data without blocking the serial loop.
   - Top-right clock (`DD.MM HH:MM:SS`) ticks smoothly every second, while table rows only redraw when prices or changes actually update.
@@ -43,9 +43,11 @@ A standalone desktop market display powered by a **Raspberry Pi** and an **Ardui
 1. In Arduino IDE, open **Library Manager** and install:
    - `MCUFRIEND_kbv`
    - `Adafruit GFX Library`
-2. Open [`arduino_tft_ticker/arduino_tft_ticker.ino`](arduino_tft_ticker/arduino_tft_ticker.ino) directly and upload it to your **Arduino Uno**.
-3. If your clone Arduino uses a **CH340** USB-to-serial chip on Windows, install the [WCH CH341SER driver](https://www.wch-ic.com/downloads/CH341SER_EXE.html). On Raspberry Pi (Linux), the driver is built in (`/dev/ttyUSB0`).
-4. Stack the 3.5" TFT shield onto the Arduino Uno and connect it to the Raspberry Pi via USB.
+2. Open [`arduino_tft_ticker/arduino_tft_ticker.ino`](arduino_tft_ticker/arduino_tft_ticker.ino) directly.
+   - *(Optional)* Uncomment `// #define UI_LANG_EN` near the top if you want English headers on the TFT screen.
+3. Upload it to your **Arduino Uno**.
+4. If your clone Arduino uses a **CH340** USB-to-serial chip on Windows, install the [WCH CH341SER driver](https://www.wch-ic.com/downloads/CH341SER_EXE.html). On Raspberry Pi (Linux), the driver is built in (`/dev/ttyUSB0`).
+5. Stack the 3.5" TFT shield onto the Arduino Uno and connect it to the Raspberry Pi via USB.
 
 > **Note:** If your shield uses a different LCD controller ID and shows inverted/blank output, adjust the `0x9486` fallback in `arduino_tft_ticker.ino` (e.g. `0x9488`, `0x9481`).
 
@@ -75,9 +77,12 @@ sudo usermod -aG dialout $USER
 
 Edit [`raspberry_pi/config.json`](raspberry_pi/config.json) (up to **11 assets**):
 
-- **TEFAS Fund:** `"type": "tefas"`, `"code": "ALE"`
-- **BIST Stock / Index:** `"type": "stock"`, `"code": "THYAO.IS"` / `"XU100.IS"`
-- **US / Global Index & Stock:** `"type": "stock"`, `"code": "^GSPC"` / `"^IXIC"` / `"AAPL"`
+- **TEFAS Fund (Turkey):** `{ "code": "ALE", "type": "tefas", "label": "ALE", "tag": "TEFAS", "currency": "TL" }`
+- **BIST Stock / Index (Turkey):** `{ "code": "THYAO.IS", "type": "stock", "label": "THYAO", "tag": "BIST", "currency": "TL" }` / `"XU100.IS"`
+- **US / Global Indices & Stocks:** `{ "code": "^GSPC", "type": "stock", "label": "SP500", "tag": "US", "currency": "" }` / `"^IXIC"` / `"AAPL"`
+- **FX / Commodities / Crypto:** `{ "code": "USDTRY=X", "type": "stock", "label": "USD/TRY", "tag": "FX", "currency": "TL" }`, `"GC=F"` (Gold), `"BTC-USD"`
+
+> **Rate-Limit Tip:** Setting `"refresh_seconds": 30` or `60` is recommended for long-term 24/7 operation to avoid upstream API throttling; `"clock_seconds": 1` still keeps the seconds ticking every second.
 
 Run a single test fetch:
 
@@ -102,18 +107,46 @@ sudo systemctl status tefas-ticker.service
 journalctl -u tefas-ticker.service -f
 ```
 
+### USB Serial Protocol (`9600 baud`, `\n`-terminated ASCII)
+
+If you want to build your own host script or customize the display, the Arduino firmware speaks a simple line-based protocol:
+
+| Direction | Format | Description |
+| :--- | :--- | :--- |
+| Arduino → Pi | `READY` | Sent once after `setup()` finishes booting |
+| Pi → Arduino | `HDR\|<timestamp>\|<count>` | Sets header timestamp and row count (`0..11`) |
+| Pi → Arduino | `ROW\|<idx>\|<code>\|<tag>\|<price>\|<chg>\|<dir>` | Populates row `idx` (`dir`: `+`, `-`, or `0`) |
+| Pi → Arduino | `COMMIT` | Renders updated rows and replies with `ACK` |
+| Pi → Arduino | `TIME\|<timestamp>` | Updates only the top-right clock (flicker-free) |
+| Pi → Arduino | `ERR\|<message>` | Displays a status message in the bottom footer |
+| Pi ↔ Arduino | `PING` / `PONG` | Optional connection health check |
+
+### Contributing & Extending
+
+Contributions, forks, and customizations are welcome! Here are a few easy ways to extend the project:
+
+- **Add a new data source:** Implement a `fetch_<source>_asset(asset) -> AssetRow` function in [`pi_ticker.py`](raspberry_pi/pi_ticker.py) and route your new `"type"` inside `fetch_all_assets()`.
+- **Customize TFT colors or layout:** Edit the RGB565 `COL_*` color constants or `ROW_H` / `MAX_ROWS` constants in [`arduino_tft_ticker.ino`](arduino_tft_ticker/arduino_tft_ticker.ino) (note: Arduino Uno has 2 KB SRAM, so keep fixed-size `char` buffers instead of `String`).
+- **Add touch pagination (v2):** Most 3.5" shields include a resistive touchscreen (`TouchScreen.h`), allowing you to switch between multiple watchlist pages or portfolio views.
+- **Workflow:** Fork the repository → create a feature branch → test on hardware → open a Pull Request.
+
+### License & Contact
+
+- **License:** Released under the [MIT License](LICENSE).
+- **Fork Support & Questions:** If you fork this repository and need help setting it up or extending it, feel free to reach out at **semihbicer2007@gmail.com**.
+
 ---
 
 ## Türkçe
 
-Raspberry Pi'nin internetten çektiği **TEFAS yatırım fonları**, **BIST hisseleri/endeksleri** ve **ABD borsa endekslerini** USB seri port üzerinden Arduino Uno'ya aktararak 3.5" TFT LCD Shield üzerinde tek sayfada canlı gösteren masaüstü takip ekranı.
+Raspberry Pi'nin internetten çektiği **TEFAS yatırım fonları**, **BIST (Borsa İstanbul) hisseleri/endeksleri** ve **ABD borsa endekslerini** USB seri port üzerinden Arduino Uno'ya aktararak 3.5" TFT LCD Shield üzerinde tek sayfada canlı gösteren masaüstü takip ekranı.
 
 ### Özellikler
 
-- **Tek Ekranda Kompakt Tablo (480×320):** Yatay modda en fazla **11 varlık** aynı anda gösterilir.
+- **Tek Ekranda Kompakt Tablo (480×320):** Yatay modda en fazla **11 varlık** aynı anda gösterilir. *(İsterseniz `.ino` dosyasında `// #define UI_LANG_EN` satırını açarak ekran başlıklarını İngilizceye çevirebilirsiniz.)*
 - **Çoklu Piyasa Desteği:**
   - **TEFAS Fonları:** `tefas-crawler` ile güncel fon birim fiyatı ve günlük `%` değişim (`ALE`, `AKU`, `YIT` vb.).
-  - **BIST & Global Hisseler / Endeksler:** `yfinance` ile hisse ve endeks takibi (`THYAO.IS`, `ASELS.IS`, `XU100.IS`, `^GSPC`, `^IXIC` vb.).
+  - **BIST (Borsa İstanbul) & Global Hisseler / Endeksler / Döviz:** `yfinance` ile desteklenen tüm varlıklar (`THYAO.IS`, `ASELS.IS`, `XU100.IS`, `^GSPC`, `^IXIC`, `USDTRY=X`, `GC=F`, `BTC-USD` vb.).
 - **Titreşimsiz Güncelleme & Canlı Saat:**
   - Veri çekme işlemi ayrı bir arka plan iş parçacığında (`threading`) çalışır; fiyat/değişim farklılaşmadıkça tablo gereksiz yere baştan çizilmez.
   - Sağ üst köşedeki saat ve saniye bilgisi (`GG.AA SS:DD:sn`) veri çekilirken bile kesintisiz akar.
@@ -165,9 +198,12 @@ sudo usermod -aG dialout $USER
 
 [`raspberry_pi/config.json`](raspberry_pi/config.json) içinden en fazla **11 varlık** tanımlayabilirsiniz:
 
-- **TEFAS Fonu:** `"type": "tefas"`, `"code": "ALE"`
-- **BIST Hisse / Endeks:** `"type": "stock"`, `"code": "THYAO.IS"` / `"XU100.IS"`
-- **ABD / Global Endeks & Hisse:** `"type": "stock"`, `"code": "^GSPC"` / `"^IXIC"` / `"AAPL"`
+- **TEFAS Fonu:** `{ "code": "ALE", "type": "tefas", "label": "ALE", "tag": "TEFAS", "currency": "TL" }`
+- **BIST Hisse / Endeks:** `{ "code": "THYAO.IS", "type": "stock", "label": "THYAO", "tag": "BIST", "currency": "TL" }` / `"XU100.IS"`
+- **ABD / Global Endeks & Hisse:** `{ "code": "^GSPC", "type": "stock", "label": "SP500", "tag": "US", "currency": "" }` / `"^IXIC"` / `"AAPL"`
+- **Döviz / Altın / Kripto:** `"USDTRY=X"`, `"EURTRY=X"`, `"GC=F"`, `"BTC-USD"`
+
+> **İpucu:** 7/24 kesintisiz kullanımda API hız sınırına takılmamak için `"refresh_seconds": 30` veya `60` önerilir; `"clock_seconds": 1` ayarı sayesinde saniye yine her saniye akıcı şekilde güncellenir.
 
 Test için:
 
@@ -191,3 +227,29 @@ Durum ve canlı log takibi:
 sudo systemctl status tefas-ticker.service
 journalctl -u tefas-ticker.service -f
 ```
+
+### USB Seri Haberleşme Protokolü (`9600 baud`, `\n` ile biten ASCII)
+
+| Yön | Format | Açıklama |
+| :--- | :--- | :--- |
+| Arduino → Pi | `READY` | `setup()` tamamlandığında açılışta gönderilir |
+| Pi → Arduino | `HDR\|<zaman>\|<adet>` | Üst saat bilgisini ve satır sayısını (`0..11`) ayarlar |
+| Pi → Arduino | `ROW\|<idx>\|<kod>\|<tur>\|<fiyat>\|<degisim>\|<yon>` | `idx` satırını doldurur (`yon`: `+`, `-` veya `0`) |
+| Pi → Arduino | `COMMIT` | Güncel satırları ekrana basar ve `ACK` döner |
+| Pi → Arduino | `TIME\|<zaman>` | Yalnızca sağ üst saati titreşimsiz günceller |
+| Pi → Arduino | `ERR\|<mesaj>` | Alt durum çubuğunda uyarı mesajı gösterir |
+| Pi ↔ Arduino | `PING` / `PONG` | İsteğe bağlı bağlantı kontrolü |
+
+### Nasıl Geliştirebilirsiniz & Katkı Sağlama
+
+Projeyi forklayıp kendi ihtiyaçlarınıza göre kolayca geliştirebilirsiniz:
+
+- **Yeni veri kaynağı ekleme:** [`pi_ticker.py`](raspberry_pi/pi_ticker.py) içinde `AssetRow` döndüren yeni bir `fetch_*_asset()` fonksiyonu yazıp `fetch_all_assets()` içine bağlayabilirsiniz (ör. CoinGecko, TCMB EVDS vb.).
+- **Ekran görünümünü özelleştirme:** [`arduino_tft_ticker.ino`](arduino_tft_ticker/arduino_tft_ticker.ino) içindeki RGB565 `COL_*` renklerini veya `ROW_H` / `MAX_ROWS` değerlerini değiştirebilirsiniz *(Arduino Uno'da 2 KB SRAM olduğu için `String` yerine sabit boyutlu `char` dizileri kullanmaya devam edin)*.
+- **Dokunmatik sayfa geçişi (v2 fikri):** 3.5" shield'larda dokunmatik panel de bulunduğu için ekrana dokunarak birden fazla sayfa arasında geçiş eklenebilir.
+- **Katkı süreci:** Repoyu forklayın → yeni bir branch açın → donanımda test edin → Pull Request gönderin.
+
+### Lisans ve İletişim
+
+- **Lisans:** [MIT License](LICENSE) ile lisanslanmıştır.
+- **Destek & İletişim:** Repoyu forklarken veya kurulum/geliştirme aşamasında yardıma ihtiyacınız olursa **semihbicer2007@gmail.com** adresinden bana ulaşabilirsiniz.

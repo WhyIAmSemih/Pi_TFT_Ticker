@@ -30,6 +30,35 @@ MCUFRIEND_kbv tft;
 #define COL_RED        0xF800  // Bright Red
 #define COL_YELLOW     0xFFE0  // Yellow
 
+// Uncomment the line below to switch the on-screen UI labels to English
+// #define UI_LANG_EN
+
+#ifdef UI_LANG_EN
+  #define STR_TITLE        "MARKET & FUND TRACKER"
+  #define STR_COL_CODE     "TICKER"
+  #define STR_COL_TYPE     "TYPE"
+  #define STR_COL_PRICE    "PRICE"
+  #define STR_COL_CHG      "DAILY %"
+  #define STR_WAITING      "Waiting for Raspberry Pi..."
+  #define STR_WAIT_SUB     "Connecting over USB serial (9600 baud)"
+  #define STR_WAIT_LINE1   "Waiting for Raspberry Pi data..."
+  #define STR_WAIT_LINE2   "Establishing USB connection (9600 baud)"
+  #define STR_STATUS_FMT   "Live (%u assets) - Last: %s"
+  #define STR_DATA_ERR     "Data error"
+#else
+  #define STR_TITLE        "PIYASA & TEFAS TAKIP"
+  #define STR_COL_CODE     "KOD"
+  #define STR_COL_TYPE     "TUR"
+  #define STR_COL_PRICE    "FIYAT"
+  #define STR_COL_CHG      "GUNLUK %"
+  #define STR_WAITING      "Raspberry Pi bekleniyor..."
+  #define STR_WAIT_SUB     "USB uzerinden baglanti kuruluyor (9600 baud)"
+  #define STR_WAIT_LINE1   "Raspberry Pi verisi bekleniyor..."
+  #define STR_WAIT_LINE2   "USB uzerinden baglanti kuruluyor (9600 baud)"
+  #define STR_STATUS_FMT   "Guncel (%u varlik) - Son: %s"
+  #define STR_DATA_ERR     "Veri hatasi"
+#endif
+
 #define SCREEN_W       480
 #define SCREEN_H       320
 #define HEADER_H       34
@@ -52,7 +81,7 @@ TickerRow rows[MAX_ROWS];
 uint8_t rowCount = 0;
 uint8_t prevRowCount = 0;
 char lastUpdate[18] = "--.-- --:--:--";
-char statusMsg[48] = "Raspberry Pi bekleniyor...";
+char statusMsg[48] = STR_WAITING;
 bool hasData = false;
 
 // Line buffer for incoming serial commands (avoids heap fragmentation)
@@ -67,20 +96,20 @@ void drawStaticFrame() {
   tft.setTextColor(COL_TEXT, COL_HEADER_BG);
   tft.setTextSize(2);
   tft.setCursor(10, 9);
-  tft.print("PIYASA & TEFAS TAKIP");
+  tft.print(STR_TITLE);
 
   // Column Header Bar
   tft.fillRect(0, COLHDR_Y, SCREEN_W, COLHDR_H, COL_COLHDR_BG);
   tft.setTextColor(COL_MUTED, COL_COLHDR_BG);
   tft.setTextSize(1);
   tft.setCursor(10, COLHDR_Y + 6);
-  tft.print("KOD");
+  tft.print(STR_COL_CODE);
   tft.setCursor(112, COLHDR_Y + 6);
-  tft.print("TUR");
+  tft.print(STR_COL_TYPE);
   tft.setCursor(205, COLHDR_Y + 6);
-  tft.print("FIYAT");
+  tft.print(STR_COL_PRICE);
   tft.setCursor(352, COLHDR_Y + 6);
-  tft.print("GUNLUK %");
+  tft.print(STR_COL_CHG);
 
   // Footer divider
   tft.drawFastHLine(0, FOOTER_Y - 1, SCREEN_W, COL_DIVIDER);
@@ -242,7 +271,7 @@ void processLine(char* line) {
       tft.fillRect(0, TABLE_TOP, SCREEN_W, FOOTER_Y - TABLE_TOP - 1, COL_BG);
     }
     hasData = true;
-    snprintf(statusMsg, sizeof(statusMsg), "Guncel (%u varlik) - Son: %s", rowCount, lastUpdate);
+    snprintf(statusMsg, sizeof(statusMsg), STR_STATUS_FMT, rowCount, lastUpdate);
     drawHeaderTime();
     renderAllRows();
     drawFooter();
@@ -255,7 +284,7 @@ void processLine(char* line) {
     }
   } else if (strcmp(cmd, "ERR") == 0) {
     char* msg = nextToken(&cursor);
-    copySafe(statusMsg, msg ? msg : "Veri hatasi", sizeof(statusMsg));
+    copySafe(statusMsg, msg ? msg : STR_DATA_ERR, sizeof(statusMsg));
     drawFooter();
   } else if (strcmp(cmd, "PING") == 0) {
     Serial.println("PONG");
@@ -276,10 +305,10 @@ void setup() {
   tft.setTextSize(2);
   tft.setTextColor(COL_MUTED, COL_BG);
   tft.setCursor(45, 140);
-  tft.print("Raspberry Pi verisi bekleniyor...");
+  tft.print(STR_WAIT_LINE1);
   tft.setTextSize(1);
   tft.setCursor(135, 175);
-  tft.print("USB uzerinden baglanti kuruluyor (9600 baud)");
+  tft.print(STR_WAIT_LINE2);
 
   // Notify Raspberry Pi that Arduino finished booting
   Serial.println("READY");
